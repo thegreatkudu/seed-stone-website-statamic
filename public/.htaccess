@@ -22,9 +22,5 @@
     RewriteRule ^ index.php [L]
 </IfModule>
 
-# php -- BEGIN cPanel-generated handler, do not edit
-# Set the “ea-php84” package as the default “PHP” programming language.
-<IfModule mime_module>
-  AddHandler application/x-httpd-ea-php84___lsphp .php .php8 .phtml
-</IfModule>
-# php -- END cPanel-generated handler, do not edit
+# The PHP version is chosen per domain in DirectAdmin (server52.tanzaniaservers.com),
+# so no PHP handler is set here. Use PHP 8.4 or newer.
