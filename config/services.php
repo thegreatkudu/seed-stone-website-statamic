@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    /*
+     * The HMX Tech engineering system (Flask), where accounts and the
+     * Structural Design Suite tools live.
+     */
+    'hmxtech_system' => [
+        'url' => rtrim(env('HMXTECH_SYSTEM_URL', 'https://software.hmxtech.co.tz'), '/'),
+    ],
+
 ];

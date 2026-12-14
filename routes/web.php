@@ -47,6 +47,15 @@ Route::redirect('/categories/{slug?}', '/news', 301)->where('slug', '.*');
 Route::redirect('/tags/{slug?}', '/news', 301)->where('slug', '.*');
 
 /*
+ * Accounts and the engineering tools live in the HMX Tech system, behind
+ * sign-in. The public Truss Analyzer copy moved there too, so old links,
+ * bookmarks and search results go to the system (its sign-in page first).
+ */
+Route::redirect('/sign-in', config('services.hmxtech_system.url').'/login', 301);
+Route::redirect('/sign-up', config('services.hmxtech_system.url').'/register', 301);
+Route::redirect('/truss/{path?}', config('services.hmxtech_system.url').'/tools/truss', 301)->where('path', '.*');
+
+/*
  * Articles moved from /posts/{slug} to /news/{slug}; slugs that no longer
  * exist go to the News page instead of a 404.
  */

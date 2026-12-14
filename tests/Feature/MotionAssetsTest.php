@@ -1,6 +1,6 @@
 <?php
 
-dataset('webflow pages', ['/', '/features', '/portfolio', '/how-we-work', '/publications', '/news', '/contact', '/privacy', '/sign-in']);
+dataset('webflow pages', ['/', '/features', '/portfolio', '/how-we-work', '/publications', '/news', '/contact', '/privacy', '/terms']);
 
 test('every page loads the fade-and-reveal engine after its libraries', function (string $uri) {
     $html = $this->get($uri)->assertSuccessful()->getContent();

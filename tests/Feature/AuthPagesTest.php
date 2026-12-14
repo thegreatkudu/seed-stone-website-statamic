@@ -1,32 +1,16 @@
 <?php
 
-test('the auth pages are branded for the HMXTECH client portal', function (string $uri, string $heading, string $button) {
+test('sign in and sign up go to the HMX Tech system', function (string $uri, string $target) {
     $this->get($uri)
-        ->assertSuccessful()
-        ->assertSee('/hmxtech/brand/logo-color.svg', false)
-        ->assertSee($heading)
-        ->assertSee($button)
-        ->assertSee('The client portal opens soon.')
-        ->assertSee('/hmxtech/js/hmxtech-auth.js', false)
-        ->assertSee('<meta name="robots" content="noindex', false);
+        ->assertMovedPermanently()
+        ->assertRedirect('https://software.hmxtech.co.tz'.$target);
 })->with([
-    'sign in' => ['/sign-in', 'Welcome back to your project.', 'Sign in'],
-    'sign up' => ['/sign-up', 'Follow your project from anywhere.', 'Create account'],
+    'sign in' => ['/sign-in', '/login'],
+    'sign up' => ['/sign-up', '/register'],
 ]);
 
-test('the auth forms never send passwords in the address bar', function (string $uri) {
-    $html = $this->get($uri)->getContent();
-
-    expect($html)->toContain('method="post"')
-        ->not->toContain('method="get"');
-})->with(['/sign-in', '/sign-up']);
-
-test('no healthcare template copy is left on the auth pages', function (string $uri) {
-    $html = strip_tags($this->get($uri)->getContent());
-
-    expect($html)->not->toContain('Carefront')
-        ->not->toContain('clinic')
-        ->not->toContain('patient')
-        ->not->toContain('HIPAA')
-        ->not->toContain('free trial');
-})->with(['/sign-in', '/sign-up']);
+test('old Truss Analyzer links go to the truss tool in the system', function (string $uri) {
+    $this->get($uri)
+        ->assertMovedPermanently()
+        ->assertRedirect('https://software.hmxtech.co.tz/tools/truss');
+})->with(['/truss', '/truss/', '/truss/app.html', '/truss/README.txt']);
