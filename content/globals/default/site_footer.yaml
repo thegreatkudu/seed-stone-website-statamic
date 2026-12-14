@@ -95,7 +95,7 @@ columns:
       -
         id: hxfl405
         label: Register
-        url: 'http://software.hmxtech.co.tz/signup'
+        url: /sign-up
     highlight_current: true
 registered_label: Registered
 registrations:

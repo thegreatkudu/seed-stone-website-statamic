@@ -48,6 +48,6 @@ feature_link_label: 'Open the app'
 feature_url: 'https://hmxtech.co.tz/truss/'
 feature_image_alt: 'Blueprint of a Pratt truss with member forces'
 register_label: Register
-register_url: 'http://software.hmxtech.co.tz/signup'
+register_url: /sign-up
 quote_label: 'Get a quote'
 quote_url: /contact

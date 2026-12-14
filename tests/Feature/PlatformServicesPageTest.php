@@ -32,7 +32,8 @@ test('the navigation mirrors the HMXTECH site menu', function () {
         ->assertSeeInOrder(['>Features</a>', '>Projects</a>', '>Portfolio</a>', '>Publications</a>', '>News</a>', 'Truss Analyzer'], false)
         ->assertSee('href="https://hmxtech.co.tz/truss/app.html"', false)
         ->assertSee('href="https://hmxtech.co.tz/truss/README.txt"', false)
-        ->assertSee('href="http://software.hmxtech.co.tz/signup"', false)
+        ->assertSee('href="/sign-up"', false)
+        ->assertDontSee('software.hmxtech.co.tz')
         ->assertDontSee('href="/sign-in"', false);
 });
 
