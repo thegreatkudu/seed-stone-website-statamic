@@ -53,7 +53,7 @@ return [
     */
 
     'widgets' => [
-        //
+        ['type' => 'visitor_stats', 'width' => 100],
     ],
 
     /*

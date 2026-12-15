@@ -53,7 +53,7 @@
             {{ /if }}
           </div>
           <div class="footer_bottom">
-            <div class="footer_legal">© {{ now format="Y" }} {{ site_footer:copyright }}</div>
+            <div class="footer_legal">© {{ now format="Y" }} {{ site_footer:copyright }}{{ if site_footer:show_visitor_count && {visitor_count} }}<span class="footer_visitors"> · {{ visitor_count }} {{ site_footer:visitor_count_label ?: "visitors" }}</span>{{ /if }}</div>
             {{ if site_footer:status }}<div class="footer_status">
               <div class="footer_status-dot"></div>
               <div>{{ site_footer:status }}</div>

@@ -146,6 +146,23 @@ tabs:
               instructions: 'Beside the green dot, e.g. "Taking on new projects". Leave empty to hide.'
               width: 50
           -
+            handle: show_visitor_count
+            field:
+              type: toggle
+              display: 'Show Visitor Counter'
+              instructions: 'Shows the number of visitors after the copyright, e.g. "· 12,480 visitors". Each person counts once a day; robots and the control panel are not counted. The full figures are on the Dashboard.'
+              width: 50
+          -
+            handle: visitor_count_label
+            field:
+              type: text
+              display: 'Visitor Counter Label'
+              instructions: 'The word after the number. Leave empty for "visitors".'
+              placeholder: visitors
+              width: 50
+              if:
+                show_visitor_count: 'equals true'
+          -
             handle: legal_links
             field:
               type: grid
