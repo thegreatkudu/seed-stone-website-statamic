@@ -197,7 +197,7 @@ tabs:
                 show_visitor_count: 'equals true'
       -
         display: 'Website Traffic Section'
-        instructions: 'A section of its own below the footer on every public page: people online now (updated live), today, this week, this month and in all, a 30-day chart and the flags and names of the countries visitors come from. Only totals are shown; no one can be identified.'
+        instructions: 'A section of its own below the footer on every public page: people online now, today, this month, all time, page views and countries on flip-style tiles (updated live), a 30-day chart and the flags and names of the countries visitors come from. Only totals are shown; no one can be identified.'
         fields:
           -
             handle: show_visitor_panel
@@ -221,8 +221,8 @@ tabs:
             field:
               type: text
               display: 'Heading'
-              placeholder: 'Visitors from around the world'
-              instructions: 'Leave empty for "Visitors from around the world".'
+              placeholder: "Who's been visiting"
+              instructions: 'Leave empty for "Who''s been visiting".'
               width: 50
               if:
                 show_visitor_panel: 'equals true'
@@ -247,13 +247,10 @@ tabs:
               fields:
                 -
                   handle: online
-                  field: { type: text, display: 'Online now', placeholder: 'reading the site right now', width: 25 }
+                  field: { type: text, display: 'Online now', placeholder: 'online now', width: 25 }
                 -
                   handle: today
                   field: { type: text, display: 'Today', placeholder: 'Today', width: 25 }
-                -
-                  handle: week
-                  field: { type: text, display: 'This week', placeholder: 'This week', width: 25 }
                 -
                   handle: month
                   field: { type: text, display: 'This month', placeholder: 'This month', width: 25 }
@@ -262,28 +259,28 @@ tabs:
                   field: { type: text, display: 'All time', placeholder: 'All time', width: 25 }
                 -
                   handle: since
-                  field: { type: text, display: 'Counting since', placeholder: 'Counting since', width: 25 }
+                  field: { type: text, display: 'Counting since', placeholder: 'Since we started counting on', width: 25 }
                 -
                   handle: more
                   field: { type: text, display: 'More countries', placeholder: 'more countries', width: 25 }
                 -
                   handle: views
-                  field: { type: text, display: 'Page views this month', placeholder: 'Page views this month', width: 25 }
+                  field: { type: text, display: 'Page views this month', placeholder: 'Page views', width: 25 }
                 -
-                  handle: live
-                  field: { type: text, display: 'Small label above the heading', placeholder: 'Website traffic', width: 25 }
+                  handle: countries_count
+                  field: { type: text, display: 'Countries tile', placeholder: 'Countries', width: 25 }
                 -
                   handle: updated
                   field: { type: text, display: 'Updated', placeholder: 'Updated', width: 25 }
                 -
                   handle: chart
-                  field: { type: text, display: 'Chart title', placeholder: 'Visitors, last 30 days', width: 25 }
+                  field: { type: text, display: 'Chart title', placeholder: 'Last 30 days', width: 25 }
                 -
                   handle: peak
                   field: { type: text, display: 'Best day', placeholder: 'Best day', width: 25 }
                 -
                   handle: countries
-                  field: { type: text, display: 'Countries title', placeholder: 'Where visitors come from', width: 25 }
+                  field: { type: text, display: 'Countries title', placeholder: 'By country', width: 25 }
                 -
                   handle: privacy
                   field: { type: text, display: 'Privacy line', placeholder: 'Counted without cookies; no addresses are stored.', width: 50 }
