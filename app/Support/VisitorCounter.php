@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\SiteVisit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
@@ -100,6 +101,67 @@ class VisitorCounter
     }
 
     /**
+     * Minutes since a visitor's last page view during which they count as
+     * online now.
+     */
+    public const ONLINE_MINUTES = 5;
+
+    /**
+     * Figures for the public visitors panel, cached for a minute so the
+     * footer costs almost nothing. Null when the figures are unavailable.
+     *
+     * @return array{online: int, today: int, month: int, total: int, since: ?string, countries: list<array{code: string, name: string, flag: ?string, visitors: int}>, country_count: int, more_countries: int}|null
+     */
+    public function publicStats(int $countryLimit = 8): ?array
+    {
+        try {
+            return Cache::remember('visitors:public:'.$countryLimit, 60, function () use ($countryLimit): array {
+                $today = now()->startOfDay();
+
+                $countries = SiteVisit::query()
+                    ->whereNotNull('country')
+                    ->selectRaw('country, count(*) as visitors')
+                    ->groupBy('country')
+                    ->orderByDesc('visitors')
+                    ->orderBy('country')
+                    ->get();
+
+                $first = SiteVisit::query()->min('visited_on');
+
+                return [
+                    // Whoever is reading the page is online too, though their
+                    // visit is recorded only after the page is sent.
+                    'online' => max(1, SiteVisit::query()->where('updated_at', '>=', now()->subMinutes(self::ONLINE_MINUTES))->count()),
+                    'today' => SiteVisit::query()->where('visited_on', '>=', $today->toDateString())->count(),
+                    'month' => SiteVisit::query()->where('visited_on', '>=', $today->copy()->startOfMonth()->toDateString())->count(),
+                    'total' => SiteVisit::query()->count(),
+                    'since' => $first ? Carbon::parse($first)->format('j F Y') : null,
+                    'countries' => $countries->take($countryLimit)->map(fn (SiteVisit $row): array => [
+                        'code' => $row->country,
+                        'name' => $this->countries->name($row->country),
+                        'flag' => $this->flagUrl($row->country),
+                        'visitors' => (int) $row->visitors,
+                    ])->values()->all(),
+                    'country_count' => $countries->count(),
+                    'more_countries' => max(0, $countries->count() - $countryLimit),
+                ];
+            });
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * The flag image of a country, or null when there is none.
+     */
+    public function flagUrl(string $code): ?string
+    {
+        $file = 'hmxtech/flags/'.strtolower($code).'.svg';
+
+        return is_file(public_path($file)) ? '/'.$file : null;
+    }
+
+    /**
      * Figures for the control panel dashboard.
      *
      * @return array{today: int, week: int, month: int, total: int, views_month: int, since: ?string, days: list<array{date: Carbon, visitors: int, views: int}>, countries: list<array{code: ?string, name: string, flag: ?string, visitors: int, share: int}>}
@@ -163,7 +225,7 @@ class VisitorCounter
         $rows = $known->take($limit)->map(fn (SiteVisit $row): array => [
             'code' => $row->country,
             'name' => $this->countries->name($row->country),
-            'flag' => is_file(public_path('hmxtech/flags/'.strtolower($row->country).'.svg')) ? '/hmxtech/flags/'.strtolower($row->country).'.svg' : null,
+            'flag' => $this->flagUrl($row->country),
             'visitors' => (int) $row->visitors,
             'share' => (int) round($row->visitors * 100 / $total),
         ])->all();

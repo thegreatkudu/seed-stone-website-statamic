@@ -39,6 +39,29 @@ function withFooterCounter(?bool $show, Closure $callback, ?string $label = null
     }
 }
 
+/**
+ * Set Site Footer values for one test, then put the file back.
+ *
+ * @param  array<string, mixed>  $values
+ */
+function withFooter(array $values, Closure $callback): void
+{
+    $path = base_path('content/globals/default/site_footer.yaml');
+    $original = file_get_contents($path);
+
+    try {
+        $footer = GlobalSet::findByHandle('site_footer')->inDefaultSite();
+        foreach ($values as $key => $value) {
+            $footer->set($key, $value);
+        }
+        $footer->save();
+
+        $callback();
+    } finally {
+        file_put_contents($path, $original);
+    }
+}
+
 test('a visitor counts once a day however many pages they open', function () {
     visitAs('/');
     visitAs('/features');
@@ -226,10 +249,111 @@ test('the switch and label have their own Visitor Counter tab in Site Footer', f
 
     expect($tab)->not->toBeNull()
         ->and($tab->display())->toBe('Visitor Counter')
-        ->and($tab->fields()->all()->keys()->all())->toBe(['show_visitor_count', 'visitor_count_label'])
+        ->and($tab->fields()->all()->keys()->all())->toBe(['show_visitor_count', 'visitor_count_label', 'show_visitor_panel', 'visitor_panel_countries', 'visitor_panel_heading', 'visitor_panel_text', 'visitor_panel_labels'])
         ->and($blueprint->field('show_visitor_count')->type())->toBe('toggle');
 
     $bottomBar = $blueprint->tabs()->first(fn ($tab) => $tab->handle() === 'bottom');
 
     expect($bottomBar->fields()->all()->keys()->all())->not->toContain('show_visitor_count');
+});
+
+test('the public figures cover online now, today, this month and all time', function () {
+    $this->travelTo(now()->setDate(2026, 12, 15)->setTime(12, 0));
+
+    SiteVisit::factory()->count(2)->create(['visited_on' => now()->toDateString(), 'updated_at' => now()->subMinutes(2)]);
+    SiteVisit::factory()->create(['visited_on' => now()->toDateString(), 'updated_at' => now()->subHour()]);
+    SiteVisit::factory()->count(4)->create(['visited_on' => '2026-12-03', 'updated_at' => '2026-12-03 10:00:00']);
+    SiteVisit::factory()->count(5)->create(['visited_on' => '2026-11-20', 'updated_at' => '2026-11-20 10:00:00']);
+
+    $stats = app(VisitorCounter::class)->publicStats();
+
+    expect($stats['online'])->toBe(2)
+        ->and($stats['today'])->toBe(3)
+        ->and($stats['month'])->toBe(7)
+        ->and($stats['total'])->toBe(12)
+        ->and($stats['since'])->toBe('20 November 2026');
+});
+
+test('online now is never below one, because someone is reading the page', function () {
+    SiteVisit::factory()->daysAgo(3)->create(['updated_at' => now()->subDays(3)]);
+
+    expect(app(VisitorCounter::class)->publicStats()['online'])->toBe(1);
+});
+
+test('the public countries are all time, most first, with the rest counted', function () {
+    SiteVisit::factory()->from('TZ')->count(5)->create();
+    SiteVisit::factory()->from('KE')->count(3)->create();
+    SiteVisit::factory()->from('US')->count(2)->create();
+    SiteVisit::factory()->from('UG')->create();
+    SiteVisit::factory()->count(4)->create(['country' => null]);
+
+    $stats = app(VisitorCounter::class)->publicStats(2);
+
+    expect($stats['countries'])->toBe([
+        ['code' => 'TZ', 'name' => 'Tanzania', 'flag' => '/hmxtech/flags/tz.svg', 'visitors' => 5],
+        ['code' => 'KE', 'name' => 'Kenya', 'flag' => '/hmxtech/flags/ke.svg', 'visitors' => 3],
+    ])
+        ->and($stats['country_count'])->toBe(4)
+        ->and($stats['more_countries'])->toBe(2);
+});
+
+test('the visitors panel shows figures, flags and country names when switched on', function () {
+    SiteVisit::factory()->from('TZ')->count(1200)->create();
+    SiteVisit::factory()->from('KE')->count(3)->create();
+
+    withFooter(['show_visitor_panel' => true], function () {
+        visitAs('/')
+            ->assertSuccessful()
+            ->assertSee('Visitors from around the world')
+            ->assertSeeInOrder(['Online now', 'Today', 'This month', 'All time', '1,203'])
+            ->assertSee('<img src="/hmxtech/flags/tz.svg" alt="" width="20" height="15" loading="lazy" class="footer_visits-flag"><span class="footer_visits-name">Tanzania</span><span class="footer_visits-count">1,200</span>', false)
+            ->assertSee('<span class="footer_visits-name">Kenya</span>', false)
+            ->assertSee('Counting since')
+            ->assertDontSee('196.249.97.10');
+    });
+});
+
+test('the visitors panel is hidden when switched off', function () {
+    SiteVisit::factory()->from('TZ')->count(5)->create();
+
+    withFooter(['show_visitor_panel' => false], function () {
+        visitAs('/')->assertSuccessful()->assertDontSee('footer_visits', false);
+    });
+});
+
+test('the visitors panel is hidden until there is a first visit', function () {
+    withFooter(['show_visitor_panel' => true], function () {
+        visitAs('/')->assertSuccessful()->assertDontSee('footer_visits', false);
+    });
+});
+
+test('the heading, labels and number of flags come from the control panel', function () {
+    SiteVisit::factory()->from('TZ')->count(3)->create();
+    SiteVisit::factory()->from('KE')->count(2)->create();
+    SiteVisit::factory()->from('UG')->create();
+
+    withFooter([
+        'show_visitor_panel' => true,
+        'visitor_panel_countries' => 1,
+        'visitor_panel_heading' => 'Wageni kutoka duniani kote',
+        'visitor_panel_text' => 'Wahandisi na wateja waliotembelea tovuti hii.',
+        'visitor_panel_labels' => ['online' => 'Wako mtandaoni', 'today' => 'Leo', 'month' => 'Mwezi huu', 'total' => 'Jumla', 'since' => 'Tangu', 'more' => 'nchi nyingine'],
+    ], function () {
+        visitAs('/')
+            ->assertSee('Wageni kutoka duniani kote')
+            ->assertSee('Wahandisi na wateja waliotembelea tovuti hii.')
+            ->assertSeeInOrder(['Wako mtandaoni', 'Leo', 'Mwezi huu', 'Jumla'])
+            ->assertSee('<span class="footer_visits-name">Tanzania</span>', false)
+            ->assertDontSee('<span class="footer_visits-name">Kenya</span>', false)
+            ->assertSee('+ 2 nchi nyingine')
+            ->assertSee('Tangu');
+    });
+});
+
+test('the visitors panel leaves pages working when the visits table is missing', function () {
+    Schema::drop('site_visits');
+
+    withFooter(['show_visitor_panel' => true], function () {
+        visitAs('/')->assertSuccessful()->assertDontSee('footer_visits', false);
+    });
 });

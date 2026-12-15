@@ -195,3 +195,71 @@ tabs:
               width: 50
               if:
                 show_visitor_count: 'equals true'
+      -
+        display: 'Visitors Panel'
+        instructions: 'A panel above the copyright on every public page: people online now, today, this month and in all, with the flags and names of the countries they come from. Only totals are shown; no one can be identified.'
+        fields:
+          -
+            handle: show_visitor_panel
+            field:
+              type: toggle
+              display: 'Show Visitors Panel'
+              instructions: 'Switched off, the panel disappears from the website. Counting carries on either way.'
+              width: 50
+          -
+            handle: visitor_panel_countries
+            field:
+              type: integer
+              display: 'Countries Shown'
+              instructions: 'How many flags to show, most visitors first (1 to 30). The rest are summed up as "+ N more countries".'
+              default: 8
+              width: 50
+              if:
+                show_visitor_panel: 'equals true'
+          -
+            handle: visitor_panel_heading
+            field:
+              type: text
+              display: 'Heading'
+              placeholder: 'Visitors from around the world'
+              instructions: 'Leave empty for "Visitors from around the world".'
+              width: 50
+              if:
+                show_visitor_panel: 'equals true'
+          -
+            handle: visitor_panel_text
+            field:
+              type: text
+              display: 'Short Text'
+              placeholder: 'Engineers and clients who visited this website.'
+              instructions: 'One line under the heading. Optional.'
+              width: 50
+              if:
+                show_visitor_panel: 'equals true'
+          -
+            handle: visitor_panel_labels
+            field:
+              type: group
+              display: 'Figure Labels'
+              instructions: 'The words under each number. Leave any empty for the English shown.'
+              if:
+                show_visitor_panel: 'equals true'
+              fields:
+                -
+                  handle: online
+                  field: { type: text, display: 'Online now', placeholder: 'Online now', width: 25 }
+                -
+                  handle: today
+                  field: { type: text, display: 'Today', placeholder: 'Today', width: 25 }
+                -
+                  handle: month
+                  field: { type: text, display: 'This month', placeholder: 'This month', width: 25 }
+                -
+                  handle: total
+                  field: { type: text, display: 'All time', placeholder: 'All time', width: 25 }
+                -
+                  handle: since
+                  field: { type: text, display: 'Counting since', placeholder: 'Counting since', width: 25 }
+                -
+                  handle: more
+                  field: { type: text, display: 'More countries', placeholder: 'more countries', width: 25 }
