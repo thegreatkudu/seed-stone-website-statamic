@@ -1,8 +1,11 @@
 <?php
 
 use App\Models\SiteVisit;
+use App\Support\CountryLookup;
 use App\Support\VisitorCounter;
+use App\Widgets\VisitorStats;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Statamic\Facades\GlobalSet;
@@ -52,6 +55,100 @@ test('different people count separately', function () {
     visitAs('/', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1', '196.249.97.10');
 
     expect(SiteVisit::count())->toBe(3);
+});
+
+test('a visit records the visitor country, not the address', function () {
+    visitAs('/', BROWSER, '196.249.97.10');
+    visitAs('/', BROWSER, '105.163.0.1');
+    visitAs('/', BROWSER, '192.168.1.20');
+
+    expect(SiteVisit::orderBy('id')->pluck('country')->all())->toBe(['TZ', 'KE', null]);
+});
+
+test('the country database finds IPv4, IPv6 and mapped addresses', function (string $ip, ?string $country) {
+    expect(app(CountryLookup::class)->country($ip))->toBe($country);
+})->with([
+    ['196.249.97.10', 'TZ'],
+    ['105.163.0.1', 'KE'],
+    ['81.2.69.142', 'GB'],
+    ['8.8.8.8', 'US'],
+    ['::ffff:8.8.8.8', 'US'],
+    ['2c0f:fe38::1', 'KE'],
+    ['127.0.0.1', null],
+    ['10.0.0.1', null],
+    ['::1', null],
+    ['not an address', null],
+]);
+
+test('country names come from the bundled list and every listed country has a flag', function () {
+    $lookup = app(CountryLookup::class);
+    $names = json_decode(file_get_contents(resource_path('geoip/country-names.json')), true);
+
+    expect($lookup->name('TZ'))->toBe('Tanzania')
+        ->and($lookup->name('ke'))->toBe('Kenya')
+        ->and(count($names))->toBeGreaterThan(240);
+
+    foreach (array_keys($names) as $code) {
+        expect(public_path('hmxtech/flags/'.strtolower($code).'.svg'))->toBeFile();
+    }
+});
+
+test('the dashboard lists the top countries with flags, then other and unknown', function () {
+    SiteVisit::factory()->daysAgo(1)->from('TZ')->count(6)->create();
+    SiteVisit::factory()->daysAgo(2)->from('KE')->count(2)->create();
+    SiteVisit::factory()->daysAgo(2)->from('UG')->count(1)->create();
+    SiteVisit::factory()->daysAgo(3)->from(null)->count(1)->create();
+    SiteVisit::factory()->daysAgo(60)->from('US')->count(9)->create();
+
+    $countries = app(VisitorCounter::class)->topCountries(now()->subDays(29)->startOfDay(), 2);
+
+    expect($countries)->toBe([
+        ['code' => 'TZ', 'name' => 'Tanzania', 'flag' => '/hmxtech/flags/tz.svg', 'visitors' => 6, 'share' => 60],
+        ['code' => 'KE', 'name' => 'Kenya', 'flag' => '/hmxtech/flags/ke.svg', 'visitors' => 2, 'share' => 20],
+        ['code' => null, 'name' => 'Other countries', 'flag' => null, 'visitors' => 1, 'share' => 10],
+        ['code' => null, 'name' => 'Unknown', 'flag' => null, 'visitors' => 1, 'share' => 10],
+    ]);
+
+    $html = (new VisitorStats)->html()->render();
+
+    expect($html)->toContain('Top countries')
+        ->toContain('src="/hmxtech/flags/tz.svg"')
+        ->toContain('Tanzania')
+        ->toContain('IP data by DB-IP');
+});
+
+test('the update command rebuilds the country files from a DB-IP file', function () {
+    $directory = storage_path('framework/testing/geoip-'.uniqid());
+    mkdir($directory, 0777, true);
+    copy(resource_path('geoip/country-names.json'), $directory.'/country-names.json');
+
+    $rows = [];
+    for ($i = 0; $i < 1500; $i++) {
+        $rows[] = long2ip($i * 65536).','.long2ip($i * 65536 + 65535).','.($i % 2 ? 'TZ' : 'KE');
+        $rows[] = sprintf('2c0f:%x::,2c0f:%x:ffff:ffff:ffff:ffff:ffff:ffff,%s', $i, $i, $i % 2 ? 'TZ' : 'KE');
+    }
+    file_put_contents($directory.'/sample.csv', implode("\n", $rows)."\n");
+
+    app()->instance(CountryLookup::class, new CountryLookup($directory));
+
+    try {
+        $this->artisan('visitors:update-countries', ['--file' => $directory.'/sample.csv'])
+            ->expectsOutputToContain('Countries updated')
+            ->assertSuccessful();
+
+        $lookup = new CountryLookup($directory);
+
+        expect($lookup->country('0.1.0.5'))->toBe('TZ')
+            ->and($lookup->country('0.2.0.5'))->toBe('KE')
+            ->and($lookup->country('2c0f:3::1'))->toBe('TZ');
+
+        file_put_contents($directory.'/broken.csv', "not,a,database\n");
+        $this->artisan('visitors:update-countries', ['--file' => $directory.'/broken.csv'])->assertFailed();
+
+        expect((new CountryLookup($directory))->country('0.1.0.5'))->toBe('TZ');
+    } finally {
+        File::deleteDirectory($directory);
+    }
 });
 
 test('no IP address or browser string is stored', function () {

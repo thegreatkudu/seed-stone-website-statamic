@@ -9,12 +9,13 @@ use Illuminate\Support\Carbon;
 
 /**
  * One visitor on one day. The visitor is a keyed hash of the day, IP address
- * and browser, so no IP address is stored and the same person cannot be
+ * and browser, so no IP address is stored (only the country it belongs to) and the same person cannot be
  * followed from one day to the next.
  *
  * @property Carbon $visited_on
  * @property string $visitor_hash
  * @property int $page_views
+ * @property string|null $country
  */
 class SiteVisit extends Model
 {
@@ -24,7 +25,7 @@ class SiteVisit extends Model
     /**
      * @var list<string>
      */
-    protected $fillable = ['visited_on', 'visitor_hash', 'page_views'];
+    protected $fillable = ['visited_on', 'visitor_hash', 'country', 'page_views'];
 
     /**
      * @return array<string, string>

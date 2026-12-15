@@ -18,6 +18,8 @@ use Throwable;
  */
 class VisitorCounter
 {
+    public function __construct(protected CountryLookup $countries) {}
+
     /**
      * Browsers that announce themselves as robots, crawlers or link previews.
      */
@@ -39,6 +41,7 @@ class VisitorCounter
             $added = SiteVisit::query()->insertOrIgnore([
                 'visited_on' => $today,
                 'visitor_hash' => $hash,
+                'country' => $this->countries->country($request->ip()),
                 'page_views' => 1,
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -99,7 +102,7 @@ class VisitorCounter
     /**
      * Figures for the control panel dashboard.
      *
-     * @return array{today: int, week: int, month: int, total: int, views_month: int, since: ?string, days: list<array{date: Carbon, visitors: int, views: int}>}
+     * @return array{today: int, week: int, month: int, total: int, views_month: int, since: ?string, days: list<array{date: Carbon, visitors: int, views: int}>, countries: list<array{code: ?string, name: string, flag: ?string, visitors: int, share: int}>}
      */
     public function summary(int $days = 14): array
     {
@@ -133,6 +136,44 @@ class VisitorCounter
             'views_month' => (int) SiteVisit::query()->where('visited_on', '>=', $today->copy()->subDays(29)->toDateString())->sum('page_views'),
             'since' => $first ? Carbon::parse($first)->format('j M Y') : null,
             'days' => $rows,
+            'countries' => $this->topCountries($today->copy()->subDays(29)),
         ];
+    }
+
+    /**
+     * Visitors per country since a day, most first; the rest grouped as
+     * "Other countries" and unknown places as "Unknown".
+     *
+     * @return list<array{code: ?string, name: string, flag: ?string, visitors: int, share: int}>
+     */
+    public function topCountries(Carbon $since, int $limit = 10): array
+    {
+        $counts = SiteVisit::query()
+            ->where('visited_on', '>=', $since->toDateString())
+            ->selectRaw('country, count(*) as visitors')
+            ->groupBy('country')
+            ->orderByDesc('visitors')
+            ->get();
+
+        $total = max(1, (int) $counts->sum('visitors'));
+        $known = $counts->whereNotNull('country')->values();
+        $unknown = (int) $counts->whereNull('country')->sum('visitors');
+        $rest = (int) $known->slice($limit)->sum('visitors');
+
+        $rows = $known->take($limit)->map(fn (SiteVisit $row): array => [
+            'code' => $row->country,
+            'name' => $this->countries->name($row->country),
+            'flag' => is_file(public_path('hmxtech/flags/'.strtolower($row->country).'.svg')) ? '/hmxtech/flags/'.strtolower($row->country).'.svg' : null,
+            'visitors' => (int) $row->visitors,
+            'share' => (int) round($row->visitors * 100 / $total),
+        ])->all();
+
+        foreach ([['Other countries', $rest], ['Unknown', $unknown]] as [$name, $visitors]) {
+            if ($visitors > 0) {
+                $rows[] = ['code' => null, 'name' => $name, 'flag' => null, 'visitors' => $visitors, 'share' => (int) round($visitors * 100 / $total)];
+            }
+        }
+
+        return $rows;
     }
 }

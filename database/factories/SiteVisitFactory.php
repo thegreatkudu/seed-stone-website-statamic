@@ -18,8 +18,17 @@ class SiteVisitFactory extends Factory
         return [
             'visited_on' => fake()->dateTimeBetween('-30 days')->format('Y-m-d'),
             'visitor_hash' => hash('sha256', fake()->uuid()),
+            'country' => fake()->randomElement(['TZ', 'TZ', 'TZ', 'KE', 'UG', 'US', 'GB', null]),
             'page_views' => fake()->numberBetween(1, 8),
         ];
+    }
+
+    /**
+     * A visit from a given country.
+     */
+    public function from(?string $country): static
+    {
+        return $this->state(fn (): array => ['country' => $country]);
     }
 
     /**
