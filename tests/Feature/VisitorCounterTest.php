@@ -219,3 +219,17 @@ test('pages still load when the visits table is missing', function () {
         visitAs('/')->assertSuccessful()->assertDontSee('footer_visitors', false);
     });
 });
+
+test('the switch and label have their own Visitor Counter tab in Site Footer', function () {
+    $blueprint = GlobalSet::findByHandle('site_footer')->blueprint();
+    $tab = $blueprint->tabs()->first(fn ($tab) => $tab->handle() === 'visitor_counter');
+
+    expect($tab)->not->toBeNull()
+        ->and($tab->display())->toBe('Visitor Counter')
+        ->and($tab->fields()->all()->keys()->all())->toBe(['show_visitor_count', 'visitor_count_label'])
+        ->and($blueprint->field('show_visitor_count')->type())->toBe('toggle');
+
+    $bottomBar = $blueprint->tabs()->first(fn ($tab) => $tab->handle() === 'bottom');
+
+    expect($bottomBar->fields()->all()->keys()->all())->not->toContain('show_visitor_count');
+});
