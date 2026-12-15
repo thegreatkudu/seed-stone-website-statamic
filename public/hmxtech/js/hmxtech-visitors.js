@@ -17,7 +17,8 @@
   function animate(el, to) {
     var from = parseInt(String(el.textContent).replace(/[^\d]/g, ""), 10) || 0;
     if (from === to) return;
-    el.classList.remove("is-changed"); void el.offsetWidth; el.classList.add("is-changed");
+    el.classList.add("is-changed");
+    window.setTimeout(function () { el.classList.remove("is-changed"); }, 1600);
     if (calm) { el.textContent = format(to); return; }
     var start = null;
     function step(t) {

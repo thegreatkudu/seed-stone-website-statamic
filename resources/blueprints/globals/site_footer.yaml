@@ -247,7 +247,7 @@ tabs:
               fields:
                 -
                   handle: online
-                  field: { type: text, display: 'Online now', placeholder: 'Online now', width: 25 }
+                  field: { type: text, display: 'Online now', placeholder: 'reading the site right now', width: 25 }
                 -
                   handle: today
                   field: { type: text, display: 'Today', placeholder: 'Today', width: 25 }
@@ -271,7 +271,7 @@ tabs:
                   field: { type: text, display: 'Page views this month', placeholder: 'Page views this month', width: 25 }
                 -
                   handle: live
-                  field: { type: text, display: 'Live badge', placeholder: 'Live', width: 25 }
+                  field: { type: text, display: 'Small label above the heading', placeholder: 'Website traffic', width: 25 }
                 -
                   handle: updated
                   field: { type: text, display: 'Updated', placeholder: 'Updated', width: 25 }

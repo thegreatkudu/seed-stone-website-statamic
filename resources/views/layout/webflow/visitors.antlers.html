@@ -1,67 +1,77 @@
 {{#
   Website Traffic: a public section below the footer with live visitor
-  figures, a 30-day chart and the countries visitors come from. Switched on
-  and worded in Globals > Site Footer > Visitor Counter. Only totals are
-  shown; no cookies, no addresses. hmxtech-visitors.js refreshes the live
-  figures every 30 seconds while the page is open.
+  figures, a 30-day line chart and the countries visitors come from. Laid
+  out like the site's other sections (serif heading, mono labels, hairline
+  rules). Switched on and worded in Globals > Site Footer > Visitor
+  Counter. Only totals are shown; no cookies, no addresses.
+  hmxtech-visitors.js refreshes the [data-visits-figure] numbers every 30
+  seconds while the page is open.
 #}}
 {{ if site_footer:show_visitor_panel }}{{ visitor_count:stats :countries="site_footer:visitor_panel_countries" }}
-<section class="visits" aria-labelledby="visits-heading" data-visits data-live-url="{{ live_url }}">
-  <div class="visits_panel">
-    <div class="visits_top">
-      <div class="visits_intro">
-        <div class="visits_live" role="status"><span class="visits_live-dot" aria-hidden="true"></span>{{ site_footer:visitor_panel_labels:live ?: "Live" }}</div>
-        <h2 id="visits-heading" class="visits_heading">{{ site_footer:visitor_panel_heading ?: "Visitors from around the world" }}</h2>
-        {{ if site_footer:visitor_panel_text }}<p class="visits_text">{{ site_footer:visitor_panel_text }}</p>{{ /if }}
-      </div>
-      <p class="visits_updated">{{ site_footer:visitor_panel_labels:updated ?: "Updated" }} <time data-visits-updated datetime="{{ now format='c' }}">{{ now format="H:i" }}</time>{{ if since }} · {{ site_footer:visitor_panel_labels:since ?: "Counting since" }} {{ since }}{{ /if }}</p>
+<section class="section visits" aria-labelledby="visits-heading" data-visits data-live-url="{{ live_url }}">
+  <div class="section-header is-split visits_header">
+    <div class="visits_title">
+      <div class="mono-label">{{ site_footer:visitor_panel_labels:live ?: "Website traffic" }}</div>
+      <h2 id="visits-heading" class="heading-xl">{{ site_footer:visitor_panel_heading ?: "Visitors from around the world" }}</h2>
     </div>
-
-    <dl class="visits_stats">
-      <div class="visits_stat is-online">
-        <dt><span class="visits_online-dot" aria-hidden="true"></span>{{ site_footer:visitor_panel_labels:online ?: "Online now" }}</dt>
-        <dd data-visits-figure="online">{{ online }}</dd>
-      </div>
-      <div class="visits_stat"><dt>{{ site_footer:visitor_panel_labels:today ?: "Today" }}</dt><dd data-visits-figure="today">{{ today }}</dd></div>
-      <div class="visits_stat"><dt>{{ site_footer:visitor_panel_labels:week ?: "This week" }}</dt><dd data-visits-figure="week">{{ week }}</dd></div>
-      <div class="visits_stat"><dt>{{ site_footer:visitor_panel_labels:month ?: "This month" }}</dt><dd data-visits-figure="month">{{ month }}</dd></div>
-      <div class="visits_stat"><dt>{{ site_footer:visitor_panel_labels:total ?: "All time" }}</dt><dd data-visits-figure="total">{{ total }}</dd></div>
-      <div class="visits_stat"><dt>{{ site_footer:visitor_panel_labels:views ?: "Page views this month" }}</dt><dd data-visits-figure="views_month">{{ views_month }}</dd></div>
-    </dl>
-
-    <div class="visits_grid">
-      <figure class="visits_card visits_chart">
-        <figcaption class="visits_card-head">
-          <span class="visits_card-title">{{ site_footer:visitor_panel_labels:chart ?: "Visitors, last 30 days" }}</span>
-          <span class="visits_card-note">{{ site_footer:visitor_panel_labels:peak ?: "Best day" }} {{ peak }}</span>
-        </figcaption>
-        <ol class="visits_bars" aria-label="{{ site_footer:visitor_panel_labels:chart ?: 'Visitors, last 30 days' }}">
-          {{ days }}<li class="visits_day{{ if last }} is-today{{ /if }}" style="--h: {{ height }}%"><span class="visits_bar"></span><span class="visits_tip">{{ label }}: {{ visitors }}</span></li>{{ /days }}
-        </ol>
-        <div class="visits_axis" aria-hidden="true"><span>{{ days:0:label }}</span><span>{{ days:29:label }}</span></div>
-      </figure>
-
-      {{ if countries }}
-      <div class="visits_card visits_countries">
-        <div class="visits_card-head">
-          <span class="visits_card-title">{{ site_footer:visitor_panel_labels:countries ?: "Where visitors come from" }}</span>
-          <span class="visits_card-note">{{ country_count }} {{ if country_count == 1 }}country{{ else }}countries{{ /if }}</span>
-        </div>
-        <ul class="visits_country-list" aria-label="Visitors by country">
-          {{ countries }}<li class="visits_country">
-            {{ if flag }}<img src="{{ flag }}" alt="" width="24" height="18" loading="lazy" class="visits_flag">{{ else }}<span class="visits_flag is-blank"></span>{{ /if }}
-            <span class="visits_country-name">{{ name }}</span>
-            <span class="visits_country-count">{{ visitors }}</span>
-            <span class="visits_share" aria-hidden="true"><span style="width: {{ share }}%"></span></span>
-          </li>{{ /countries }}
-        </ul>
-        {{ if more_countries }}<p class="visits_more">+ {{ more_countries }} {{ site_footer:visitor_panel_labels:more ?: "more countries" }}</p>{{ /if }}
-      </div>
-      {{ /if }}
+    <div class="section-header_aside">
+      {{ if site_footer:visitor_panel_text }}<p class="text-lead">{{ site_footer:visitor_panel_text }}</p>{{ /if }}
+      <p class="visits_now"><span class="visits_now-dot" aria-hidden="true"></span><strong data-visits-figure="online">{{ online }}</strong> {{ site_footer:visitor_panel_labels:online ?: "reading the site right now" }}</p>
+      <p class="mono-label visits_updated">{{ site_footer:visitor_panel_labels:updated ?: "Updated" }} <time data-visits-updated datetime="{{ now format='c' }}">{{ now format="H:i" }}</time></p>
     </div>
-
-    <p class="visits_privacy">{{ site_footer:visitor_panel_labels:privacy ?: "Counted without cookies; no addresses are stored." }} IP data by <a href="https://db-ip.com" target="_blank" rel="noopener">DB-IP</a>.</p>
   </div>
+
+  <dl class="visits_figures">
+    <div class="visits_figure"><dt class="mono-label">{{ site_footer:visitor_panel_labels:today ?: "Today" }}</dt><dd data-visits-figure="today">{{ today }}</dd></div>
+    <div class="visits_figure"><dt class="mono-label">{{ site_footer:visitor_panel_labels:week ?: "This week" }}</dt><dd data-visits-figure="week">{{ week }}</dd></div>
+    <div class="visits_figure"><dt class="mono-label">{{ site_footer:visitor_panel_labels:month ?: "This month" }}</dt><dd data-visits-figure="month">{{ month }}</dd></div>
+    <div class="visits_figure"><dt class="mono-label">{{ site_footer:visitor_panel_labels:total ?: "All time" }}</dt><dd data-visits-figure="total">{{ total }}</dd></div>
+    <div class="visits_figure"><dt class="mono-label">{{ site_footer:visitor_panel_labels:views ?: "Page views this month" }}</dt><dd data-visits-figure="views_month">{{ views_month }}</dd></div>
+  </dl>
+
+  <div class="visits_body">
+    <figure class="visits_chart">
+      <figcaption class="visits_caption">
+        <span>{{ site_footer:visitor_panel_labels:chart ?: "Visitors, last 30 days" }}</span>
+        <span class="mono-label">{{ site_footer:visitor_panel_labels:peak ?: "Best day" }} {{ peak }}</span>
+      </figcaption>
+      <div class="visits_plot">
+        <svg class="visits_svg" viewBox="0 0 290 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <line class="visits_grid-line" x1="0" y1="25" x2="290" y2="25" />
+          <line class="visits_grid-line" x1="0" y1="50" x2="290" y2="50" />
+          <line class="visits_grid-line" x1="0" y1="75" x2="290" y2="75" />
+          <polygon class="visits_area" points="{{ chart_area }}" />
+          <polyline class="visits_line" points="{{ chart_line }}" />
+        </svg>
+        <span class="visits_marker" style="--y: {{ today_height }}%" aria-hidden="true"></span>
+        <ol class="visits_days" aria-label="{{ site_footer:visitor_panel_labels:chart ?: 'Visitors, last 30 days' }}">
+          {{ days }}<li class="visits_day" style="--y: {{ height }}%"><span class="visits_tip">{{ label }} · {{ visitors }}</span></li>{{ /days }}
+        </ol>
+      </div>
+      <div class="visits_axis mono-label" aria-hidden="true"><span>{{ first_day }}</span><span>{{ middle_day }}</span><span>{{ last_day }}</span></div>
+    </figure>
+
+    {{ if countries }}
+    <div class="visits_places">
+      <div class="visits_caption">
+        <span>{{ site_footer:visitor_panel_labels:countries ?: "Where visitors come from" }}</span>
+        <span class="mono-label">{{ country_count }} {{ if country_count == 1 }}country{{ else }}countries{{ /if }}</span>
+      </div>
+      <ol class="visits_countries" aria-label="Visitors by country">
+        {{ countries }}<li class="visits_country">
+          <span class="visits_rank mono-label">{{ rank }}</span>
+          {{ if flag }}<img src="{{ flag }}" alt="" width="21" height="15" loading="lazy" class="visits_flag">{{ else }}<span class="visits_flag is-blank"></span>{{ /if }}
+          <span class="visits_name">{{ name }}</span>
+          <span class="visits_share mono-label">{{ share }}%</span>
+          <span class="visits_count">{{ visitors }}</span>
+        </li>{{ /countries }}
+      </ol>
+      {{ if more_countries }}<p class="mono-label visits_more">+ {{ more_countries }} {{ site_footer:visitor_panel_labels:more ?: "more countries" }}</p>{{ /if }}
+    </div>
+    {{ /if }}
+  </div>
+
+  <p class="mono-label visits_foot">{{ if since }}{{ site_footer:visitor_panel_labels:since ?: "Counting since" }} {{ since }}. {{ /if }}{{ site_footer:visitor_panel_labels:privacy ?: "Counted without cookies; no addresses are stored." }} IP data by <a href="https://db-ip.com" target="_blank" rel="noopener">DB-IP</a>.</p>
 </section>
 <script src="/hmxtech/js/hmxtech-visitors.js" defer></script>
 {{ /visitor_count:stats }}{{ /if }}

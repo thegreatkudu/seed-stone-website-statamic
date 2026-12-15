@@ -307,11 +307,12 @@ test('the website traffic section shows figures, flags and country names below t
         visitAs('/')
             ->assertSuccessful()
             ->assertSee('Visitors from around the world')
-            ->assertSeeInOrder(['class="footer"', 'class="visits"', 'Online now', 'Today', 'This week', 'This month', 'All time', '1,203', 'Page views this month', 'Visitors, last 30 days'], false)
-            ->assertSee('<img src="/hmxtech/flags/tz.svg" alt="" width="24" height="18" loading="lazy" class="visits_flag">', false)
-            ->assertSee('<span class="visits_country-name">Tanzania</span>', false)
-            ->assertSee('<span class="visits_country-count">1,200</span>', false)
-            ->assertSee('<span class="visits_country-name">Kenya</span>', false)
+            ->assertSeeInOrder(['class="footer"', 'class="section visits"', 'reading the site right now', 'Today', 'This week', 'This month', 'All time', '1,203', 'Page views this month', 'Visitors, last 30 days'], false)
+            ->assertSee('<img src="/hmxtech/flags/tz.svg" alt="" width="21" height="15" loading="lazy" class="visits_flag">', false)
+            ->assertSeeInOrder(['<span class="visits_rank mono-label">01</span>', '<span class="visits_name">Tanzania</span>', '<span class="visits_share mono-label">100%</span>', '<span class="visits_count">1,200</span>'], false)
+            ->assertSeeInOrder(['<span class="visits_rank mono-label">02</span>', '<span class="visits_name">Kenya</span>'], false)
+            ->assertSee('<polyline class="visits_line" points="0,', false)
+            ->assertSee(' 290,', false)
             ->assertSee('data-live-url="'.route('visitors.live').'"', false)
             ->assertSee('/hmxtech/js/hmxtech-visitors.js', false)
             ->assertSee('Counting since')
@@ -323,13 +324,13 @@ test('the website traffic section is hidden when switched off', function () {
     SiteVisit::factory()->from('TZ')->count(5)->create();
 
     withFooter(['show_visitor_panel' => false], function () {
-        visitAs('/')->assertSuccessful()->assertDontSee('class="visits"', false);
+        visitAs('/')->assertSuccessful()->assertDontSee('class="section visits"', false);
     });
 });
 
 test('the website traffic section is hidden until there is a first visit', function () {
     withFooter(['show_visitor_panel' => true], function () {
-        visitAs('/')->assertSuccessful()->assertDontSee('class="visits"', false);
+        visitAs('/')->assertSuccessful()->assertDontSee('class="section visits"', false);
     });
 });
 
@@ -349,8 +350,8 @@ test('the heading, labels and number of flags come from the control panel', func
             ->assertSee('Wageni kutoka duniani kote')
             ->assertSee('Wahandisi na wateja waliotembelea tovuti hii.')
             ->assertSeeInOrder(['Wako mtandaoni', 'Leo', 'Wiki hii', 'Mwezi huu', 'Jumla', 'Wageni, siku 30 zilizopita', 'Wanatoka wapi'])
-            ->assertSee('<span class="visits_country-name">Tanzania</span>', false)
-            ->assertDontSee('<span class="visits_country-name">Kenya</span>', false)
+            ->assertSee('<span class="visits_name">Tanzania</span>', false)
+            ->assertDontSee('<span class="visits_name">Kenya</span>', false)
             ->assertSee('+ 2 nchi nyingine')
             ->assertSee('Tangu');
     });
@@ -360,7 +361,7 @@ test('the website traffic section leaves pages working when the visits table is 
     Schema::drop('site_visits');
 
     withFooter(['show_visitor_panel' => true], function () {
-        visitAs('/')->assertSuccessful()->assertDontSee('class="visits"', false);
+        visitAs('/')->assertSuccessful()->assertDontSee('class="section visits"', false);
     });
 });
 
@@ -420,5 +421,24 @@ test('polling the live figures keeps a reader online without counting a new visi
             ->getJson(route('visitors.live'))->assertSuccessful();
 
         expect(SiteVisit::count())->toBe(1);
+    });
+});
+
+test('the chart line runs from the first day on the left to today on the right', function () {
+    $this->travelTo(now()->setDate(2026, 12, 15)->setTime(12, 0));
+    SiteVisit::factory()->count(4)->create(['visited_on' => '2026-12-15']);
+    SiteVisit::factory()->count(2)->create(['visited_on' => '2026-11-16']);
+
+    withFooter(['show_visitor_panel' => true], function () {
+        $html = visitAs('/')->assertSuccessful()->getContent();
+
+        preg_match('/<polyline class="visits_line" points="([^"]+)"/', $html, $match);
+        $points = explode(' ', $match[1]);
+
+        expect($points)->toHaveCount(30)
+            ->and($points[0])->toBe('0,50')
+            ->and($points[29])->toBe('290,0')
+            ->and($html)->toContain('<polygon class="visits_area" points="0,100 0,50 ')
+            ->and($html)->toContain('<span>16 Nov</span><span>30 Nov</span><span>15 Dec</span>');
     });
 });
