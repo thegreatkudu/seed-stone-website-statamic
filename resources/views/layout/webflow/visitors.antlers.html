@@ -1,0 +1,67 @@
+{{#
+  Website Traffic: a public section below the footer with live visitor
+  figures, a 30-day chart and the countries visitors come from. Switched on
+  and worded in Globals > Site Footer > Visitor Counter. Only totals are
+  shown; no cookies, no addresses. hmxtech-visitors.js refreshes the live
+  figures every 30 seconds while the page is open.
+#}}
+{{ if site_footer:show_visitor_panel }}{{ visitor_count:stats :countries="site_footer:visitor_panel_countries" }}
+<section class="visits" aria-labelledby="visits-heading" data-visits data-live-url="{{ live_url }}">
+  <div class="visits_panel">
+    <div class="visits_top">
+      <div class="visits_intro">
+        <div class="visits_live" role="status"><span class="visits_live-dot" aria-hidden="true"></span>{{ site_footer:visitor_panel_labels:live ?: "Live" }}</div>
+        <h2 id="visits-heading" class="visits_heading">{{ site_footer:visitor_panel_heading ?: "Visitors from around the world" }}</h2>
+        {{ if site_footer:visitor_panel_text }}<p class="visits_text">{{ site_footer:visitor_panel_text }}</p>{{ /if }}
+      </div>
+      <p class="visits_updated">{{ site_footer:visitor_panel_labels:updated ?: "Updated" }} <time data-visits-updated datetime="{{ now format='c' }}">{{ now format="H:i" }}</time>{{ if since }} · {{ site_footer:visitor_panel_labels:since ?: "Counting since" }} {{ since }}{{ /if }}</p>
+    </div>
+
+    <dl class="visits_stats">
+      <div class="visits_stat is-online">
+        <dt><span class="visits_online-dot" aria-hidden="true"></span>{{ site_footer:visitor_panel_labels:online ?: "Online now" }}</dt>
+        <dd data-visits-figure="online">{{ online }}</dd>
+      </div>
+      <div class="visits_stat"><dt>{{ site_footer:visitor_panel_labels:today ?: "Today" }}</dt><dd data-visits-figure="today">{{ today }}</dd></div>
+      <div class="visits_stat"><dt>{{ site_footer:visitor_panel_labels:week ?: "This week" }}</dt><dd data-visits-figure="week">{{ week }}</dd></div>
+      <div class="visits_stat"><dt>{{ site_footer:visitor_panel_labels:month ?: "This month" }}</dt><dd data-visits-figure="month">{{ month }}</dd></div>
+      <div class="visits_stat"><dt>{{ site_footer:visitor_panel_labels:total ?: "All time" }}</dt><dd data-visits-figure="total">{{ total }}</dd></div>
+      <div class="visits_stat"><dt>{{ site_footer:visitor_panel_labels:views ?: "Page views this month" }}</dt><dd data-visits-figure="views_month">{{ views_month }}</dd></div>
+    </dl>
+
+    <div class="visits_grid">
+      <figure class="visits_card visits_chart">
+        <figcaption class="visits_card-head">
+          <span class="visits_card-title">{{ site_footer:visitor_panel_labels:chart ?: "Visitors, last 30 days" }}</span>
+          <span class="visits_card-note">{{ site_footer:visitor_panel_labels:peak ?: "Best day" }} {{ peak }}</span>
+        </figcaption>
+        <ol class="visits_bars" aria-label="{{ site_footer:visitor_panel_labels:chart ?: 'Visitors, last 30 days' }}">
+          {{ days }}<li class="visits_day{{ if last }} is-today{{ /if }}" style="--h: {{ height }}%"><span class="visits_bar"></span><span class="visits_tip">{{ label }}: {{ visitors }}</span></li>{{ /days }}
+        </ol>
+        <div class="visits_axis" aria-hidden="true"><span>{{ days:0:label }}</span><span>{{ days:29:label }}</span></div>
+      </figure>
+
+      {{ if countries }}
+      <div class="visits_card visits_countries">
+        <div class="visits_card-head">
+          <span class="visits_card-title">{{ site_footer:visitor_panel_labels:countries ?: "Where visitors come from" }}</span>
+          <span class="visits_card-note">{{ country_count }} {{ if country_count == 1 }}country{{ else }}countries{{ /if }}</span>
+        </div>
+        <ul class="visits_country-list" aria-label="Visitors by country">
+          {{ countries }}<li class="visits_country">
+            {{ if flag }}<img src="{{ flag }}" alt="" width="24" height="18" loading="lazy" class="visits_flag">{{ else }}<span class="visits_flag is-blank"></span>{{ /if }}
+            <span class="visits_country-name">{{ name }}</span>
+            <span class="visits_country-count">{{ visitors }}</span>
+            <span class="visits_share" aria-hidden="true"><span style="width: {{ share }}%"></span></span>
+          </li>{{ /countries }}
+        </ul>
+        {{ if more_countries }}<p class="visits_more">+ {{ more_countries }} {{ site_footer:visitor_panel_labels:more ?: "more countries" }}</p>{{ /if }}
+      </div>
+      {{ /if }}
+    </div>
+
+    <p class="visits_privacy">{{ site_footer:visitor_panel_labels:privacy ?: "Counted without cookies; no addresses are stored." }} IP data by <a href="https://db-ip.com" target="_blank" rel="noopener">DB-IP</a>.</p>
+  </div>
+</section>
+<script src="/hmxtech/js/hmxtech-visitors.js" defer></script>
+{{ /visitor_count:stats }}{{ /if }}

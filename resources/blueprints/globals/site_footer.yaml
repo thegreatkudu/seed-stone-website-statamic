@@ -196,15 +196,15 @@ tabs:
               if:
                 show_visitor_count: 'equals true'
       -
-        display: 'Visitors Panel'
-        instructions: 'A panel above the copyright on every public page: people online now, today, this month and in all, with the flags and names of the countries they come from. Only totals are shown; no one can be identified.'
+        display: 'Website Traffic Section'
+        instructions: 'A section of its own below the footer on every public page: people online now (updated live), today, this week, this month and in all, a 30-day chart and the flags and names of the countries visitors come from. Only totals are shown; no one can be identified.'
         fields:
           -
             handle: show_visitor_panel
             field:
               type: toggle
-              display: 'Show Visitors Panel'
-              instructions: 'Switched off, the panel disappears from the website. Counting carries on either way.'
+              display: 'Show Website Traffic'
+              instructions: 'Switched off, the section disappears from the website. Counting carries on either way.'
               width: 50
           -
             handle: visitor_panel_countries
@@ -252,6 +252,9 @@ tabs:
                   handle: today
                   field: { type: text, display: 'Today', placeholder: 'Today', width: 25 }
                 -
+                  handle: week
+                  field: { type: text, display: 'This week', placeholder: 'This week', width: 25 }
+                -
                   handle: month
                   field: { type: text, display: 'This month', placeholder: 'This month', width: 25 }
                 -
@@ -263,3 +266,24 @@ tabs:
                 -
                   handle: more
                   field: { type: text, display: 'More countries', placeholder: 'more countries', width: 25 }
+                -
+                  handle: views
+                  field: { type: text, display: 'Page views this month', placeholder: 'Page views this month', width: 25 }
+                -
+                  handle: live
+                  field: { type: text, display: 'Live badge', placeholder: 'Live', width: 25 }
+                -
+                  handle: updated
+                  field: { type: text, display: 'Updated', placeholder: 'Updated', width: 25 }
+                -
+                  handle: chart
+                  field: { type: text, display: 'Chart title', placeholder: 'Visitors, last 30 days', width: 25 }
+                -
+                  handle: peak
+                  field: { type: text, display: 'Best day', placeholder: 'Best day', width: 25 }
+                -
+                  handle: countries
+                  field: { type: text, display: 'Countries title', placeholder: 'Where visitors come from', width: 25 }
+                -
+                  handle: privacy
+                  field: { type: text, display: 'Privacy line', placeholder: 'Counted without cookies; no addresses are stored.', width: 50 }

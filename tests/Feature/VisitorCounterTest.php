@@ -269,7 +269,9 @@ test('the public figures cover online now, today, this month and all time', func
 
     expect($stats['online'])->toBe(2)
         ->and($stats['today'])->toBe(3)
+        ->and($stats['week'])->toBe(3)
         ->and($stats['month'])->toBe(7)
+        ->and($stats['views_month'])->toBe((int) SiteVisit::where('visited_on', '>=', '2026-12-01')->sum('page_views'))
         ->and($stats['total'])->toBe(12)
         ->and($stats['since'])->toBe('20 November 2026');
 });
@@ -290,14 +292,14 @@ test('the public countries are all time, most first, with the rest counted', fun
     $stats = app(VisitorCounter::class)->publicStats(2);
 
     expect($stats['countries'])->toBe([
-        ['code' => 'TZ', 'name' => 'Tanzania', 'flag' => '/hmxtech/flags/tz.svg', 'visitors' => 5],
-        ['code' => 'KE', 'name' => 'Kenya', 'flag' => '/hmxtech/flags/ke.svg', 'visitors' => 3],
+        ['code' => 'TZ', 'name' => 'Tanzania', 'flag' => '/hmxtech/flags/tz.svg', 'visitors' => 5, 'share' => 45],
+        ['code' => 'KE', 'name' => 'Kenya', 'flag' => '/hmxtech/flags/ke.svg', 'visitors' => 3, 'share' => 27],
     ])
         ->and($stats['country_count'])->toBe(4)
         ->and($stats['more_countries'])->toBe(2);
 });
 
-test('the visitors panel shows figures, flags and country names when switched on', function () {
+test('the website traffic section shows figures, flags and country names below the footer', function () {
     SiteVisit::factory()->from('TZ')->count(1200)->create();
     SiteVisit::factory()->from('KE')->count(3)->create();
 
@@ -305,25 +307,29 @@ test('the visitors panel shows figures, flags and country names when switched on
         visitAs('/')
             ->assertSuccessful()
             ->assertSee('Visitors from around the world')
-            ->assertSeeInOrder(['Online now', 'Today', 'This month', 'All time', '1,203'])
-            ->assertSee('<img src="/hmxtech/flags/tz.svg" alt="" width="20" height="15" loading="lazy" class="footer_visits-flag"><span class="footer_visits-name">Tanzania</span><span class="footer_visits-count">1,200</span>', false)
-            ->assertSee('<span class="footer_visits-name">Kenya</span>', false)
+            ->assertSeeInOrder(['class="footer"', 'class="visits"', 'Online now', 'Today', 'This week', 'This month', 'All time', '1,203', 'Page views this month', 'Visitors, last 30 days'], false)
+            ->assertSee('<img src="/hmxtech/flags/tz.svg" alt="" width="24" height="18" loading="lazy" class="visits_flag">', false)
+            ->assertSee('<span class="visits_country-name">Tanzania</span>', false)
+            ->assertSee('<span class="visits_country-count">1,200</span>', false)
+            ->assertSee('<span class="visits_country-name">Kenya</span>', false)
+            ->assertSee('data-live-url="'.route('visitors.live').'"', false)
+            ->assertSee('/hmxtech/js/hmxtech-visitors.js', false)
             ->assertSee('Counting since')
             ->assertDontSee('196.249.97.10');
     });
 });
 
-test('the visitors panel is hidden when switched off', function () {
+test('the website traffic section is hidden when switched off', function () {
     SiteVisit::factory()->from('TZ')->count(5)->create();
 
     withFooter(['show_visitor_panel' => false], function () {
-        visitAs('/')->assertSuccessful()->assertDontSee('footer_visits', false);
+        visitAs('/')->assertSuccessful()->assertDontSee('class="visits"', false);
     });
 });
 
-test('the visitors panel is hidden until there is a first visit', function () {
+test('the website traffic section is hidden until there is a first visit', function () {
     withFooter(['show_visitor_panel' => true], function () {
-        visitAs('/')->assertSuccessful()->assertDontSee('footer_visits', false);
+        visitAs('/')->assertSuccessful()->assertDontSee('class="visits"', false);
     });
 });
 
@@ -337,23 +343,82 @@ test('the heading, labels and number of flags come from the control panel', func
         'visitor_panel_countries' => 1,
         'visitor_panel_heading' => 'Wageni kutoka duniani kote',
         'visitor_panel_text' => 'Wahandisi na wateja waliotembelea tovuti hii.',
-        'visitor_panel_labels' => ['online' => 'Wako mtandaoni', 'today' => 'Leo', 'month' => 'Mwezi huu', 'total' => 'Jumla', 'since' => 'Tangu', 'more' => 'nchi nyingine'],
+        'visitor_panel_labels' => ['online' => 'Wako mtandaoni', 'today' => 'Leo', 'week' => 'Wiki hii', 'month' => 'Mwezi huu', 'total' => 'Jumla', 'since' => 'Tangu', 'more' => 'nchi nyingine', 'chart' => 'Wageni, siku 30 zilizopita', 'countries' => 'Wanatoka wapi'],
     ], function () {
         visitAs('/')
             ->assertSee('Wageni kutoka duniani kote')
             ->assertSee('Wahandisi na wateja waliotembelea tovuti hii.')
-            ->assertSeeInOrder(['Wako mtandaoni', 'Leo', 'Mwezi huu', 'Jumla'])
-            ->assertSee('<span class="footer_visits-name">Tanzania</span>', false)
-            ->assertDontSee('<span class="footer_visits-name">Kenya</span>', false)
+            ->assertSeeInOrder(['Wako mtandaoni', 'Leo', 'Wiki hii', 'Mwezi huu', 'Jumla', 'Wageni, siku 30 zilizopita', 'Wanatoka wapi'])
+            ->assertSee('<span class="visits_country-name">Tanzania</span>', false)
+            ->assertDontSee('<span class="visits_country-name">Kenya</span>', false)
             ->assertSee('+ 2 nchi nyingine')
             ->assertSee('Tangu');
     });
 });
 
-test('the visitors panel leaves pages working when the visits table is missing', function () {
+test('the website traffic section leaves pages working when the visits table is missing', function () {
     Schema::drop('site_visits');
 
     withFooter(['show_visitor_panel' => true], function () {
-        visitAs('/')->assertSuccessful()->assertDontSee('footer_visits', false);
+        visitAs('/')->assertSuccessful()->assertDontSee('class="visits"', false);
+    });
+});
+
+test('the chart covers the last 30 days, today last, scaled to the best day', function () {
+    $this->travelTo(now()->setDate(2026, 12, 15)->setTime(12, 0));
+
+    SiteVisit::factory()->count(4)->create(['visited_on' => '2026-12-15']);
+    SiteVisit::factory()->count(2)->create(['visited_on' => '2026-12-10']);
+    SiteVisit::factory()->count(9)->create(['visited_on' => '2026-11-01']);
+
+    $stats = app(VisitorCounter::class)->publicStats();
+
+    expect($stats['days'])->toHaveCount(30)
+        ->and($stats['days'][0])->toBe(['label' => '16 Nov', 'visitors' => 0, 'height' => 0])
+        ->and($stats['days'][24])->toBe(['label' => '10 Dec', 'visitors' => 2, 'height' => 50])
+        ->and($stats['days'][29])->toBe(['label' => '15 Dec', 'visitors' => 4, 'height' => 100])
+        ->and($stats['peak'])->toBe(4)
+        ->and($stats['week'])->toBe(6);
+});
+
+test('the live figures are served while the section is switched on', function () {
+    SiteVisit::factory()->from('TZ')->count(3)->create();
+
+    withFooter(['show_visitor_panel' => true], function () {
+        $this->getJson(route('visitors.live'))
+            ->assertSuccessful()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonStructure(['online', 'today', 'week', 'month', 'total', 'views_month', 'updated_at'])
+            ->assertJsonPath('total', 3)
+            ->assertJsonMissingPath('countries');
+    });
+});
+
+test('the live figures are not found while the section is switched off', function () {
+    withFooter(['show_visitor_panel' => false], function () {
+        $this->getJson(route('visitors.live'))->assertNotFound();
+    });
+});
+
+test('polling the live figures keeps a reader online without counting a new visit', function () {
+    $this->travelTo(now()->setDate(2026, 12, 15)->setTime(12, 0));
+
+    withFooter(['show_visitor_panel' => true], function () {
+        visitAs('/')->assertSuccessful();
+        expect(SiteVisit::count())->toBe(1);
+
+        $this->travel(10)->minutes();
+        expect(app(VisitorCounter::class)->liveFigures()['online'])->toBe(1);
+
+        test()->withServerVariables(['REMOTE_ADDR' => '196.249.97.10'])->withHeader('User-Agent', BROWSER)
+            ->getJson(route('visitors.live'))->assertSuccessful();
+
+        expect(SiteVisit::count())->toBe(1)
+            ->and(SiteVisit::first()->updated_at->toDateTimeString())->toBe('2026-12-15 12:10:00');
+
+        test()->withServerVariables(['REMOTE_ADDR' => '41.59.1.1'])->withHeader('User-Agent', BROWSER)
+            ->getJson(route('visitors.live'))->assertSuccessful();
+
+        expect(SiteVisit::count())->toBe(1);
     });
 });

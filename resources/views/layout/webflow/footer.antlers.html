@@ -52,25 +52,6 @@
             </div>
             {{ /if }}
           </div>
-          {{ if site_footer:show_visitor_panel }}{{ visitor_count:stats :countries="site_footer:visitor_panel_countries" }}
-          <section class="footer_visits" aria-labelledby="footer-visits-heading">
-            <div class="footer_visits-head">
-              <div id="footer-visits-heading" class="mono-label is-panel">{{ site_footer:visitor_panel_heading ?: "Visitors from around the world" }}</div>
-              {{ if site_footer:visitor_panel_text }}<p class="footer_tagline">{{ site_footer:visitor_panel_text }}</p>{{ /if }}
-            </div>
-            <dl class="footer_visits-stats">
-              <div class="footer_visits-stat is-live"><dt><span class="footer_visits-live" aria-hidden="true"></span>{{ site_footer:visitor_panel_labels:online ?: "Online now" }}</dt><dd>{{ online }}</dd></div>
-              <div class="footer_visits-stat"><dt>{{ site_footer:visitor_panel_labels:today ?: "Today" }}</dt><dd>{{ today }}</dd></div>
-              <div class="footer_visits-stat"><dt>{{ site_footer:visitor_panel_labels:month ?: "This month" }}</dt><dd>{{ month }}</dd></div>
-              <div class="footer_visits-stat"><dt>{{ site_footer:visitor_panel_labels:total ?: "All time" }}</dt><dd>{{ total }}</dd></div>
-            </dl>
-            {{ if countries }}<ul class="footer_visits-countries" aria-label="Visitors by country">
-              {{ countries }}<li class="footer_visits-country">{{ if flag }}<img src="{{ flag }}" alt="" width="20" height="15" loading="lazy" class="footer_visits-flag">{{ /if }}<span class="footer_visits-name">{{ name }}</span><span class="footer_visits-count">{{ visitors }}</span></li>{{ /countries }}
-              {{ if more_countries }}<li class="footer_visits-country is-more">+ {{ more_countries }} {{ site_footer:visitor_panel_labels:more ?: "more countries" }}</li>{{ /if }}
-            </ul>{{ /if }}
-            {{ if since }}<p class="footer_visits-since">{{ site_footer:visitor_panel_labels:since ?: "Counting since" }} {{ since }}</p>{{ /if }}
-          </section>
-          {{ /visitor_count:stats }}{{ /if }}
           <div class="footer_bottom">
             <div class="footer_legal">© {{ now format="Y" }} {{ site_footer:copyright }}{{ if site_footer:show_visitor_count && {visitor_count} }}<span class="footer_visitors"> · {{ visitor_count }} {{ site_footer:visitor_count_label ?: "visitors" }}</span>{{ /if }}</div>
             {{ if site_footer:status }}<div class="footer_status">

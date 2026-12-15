@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\VisitorStatsController;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Route;
@@ -64,6 +65,13 @@ Route::get('/posts/{slug}', function (string $slug) {
 
     return redirect($exists ? '/news/'.$slug : '/news', 301);
 })->where('slug', '[^/]+');
+
+/*
+ * Live figures for the public Website Traffic section below the footer.
+ */
+Route::get('/visitors/live', VisitorStatsController::class)
+    ->middleware('throttle:20,1')
+    ->name('visitors.live');
 
 Route::get('/robots.txt', function () {
     $lines = [

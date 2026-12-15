@@ -107,16 +107,35 @@ class VisitorCounter
     public const ONLINE_MINUTES = 5;
 
     /**
-     * Figures for the public visitors panel, cached for a minute so the
-     * footer costs almost nothing. Null when the figures are unavailable.
+     * Figures for the public website traffic section, cached for a minute
+     * so it costs almost nothing. Null when the figures are unavailable.
      *
-     * @return array{online: int, today: int, month: int, total: int, since: ?string, countries: list<array{code: string, name: string, flag: ?string, visitors: int}>, country_count: int, more_countries: int}|null
+     * @return array{online: int, today: int, week: int, month: int, total: int, views_month: int, since: ?string, days: list<array{label: string, visitors: int, height: int}>, peak: int, countries: list<array{code: string, name: string, flag: ?string, visitors: int, share: int}>, country_count: int, more_countries: int}|null
      */
     public function publicStats(int $countryLimit = 8): ?array
     {
         try {
-            return Cache::remember('visitors:public:'.$countryLimit, 60, function () use ($countryLimit): array {
+            return Cache::remember('visitors:public:v2:'.$countryLimit, 60, function () use ($countryLimit): array {
                 $today = now()->startOfDay();
+                $from = $today->copy()->subDays(29);
+
+                $daily = SiteVisit::query()
+                    ->where('visited_on', '>=', $from->toDateString())
+                    ->selectRaw('visited_on, count(*) as visitors')
+                    ->groupBy('visited_on')
+                    ->get()
+                    ->mapWithKeys(fn (SiteVisit $row): array => [$row->visited_on->toDateString() => (int) $row->visitors]);
+
+                $peak = max(1, (int) $daily->max());
+                $days = [];
+                for ($date = $from->copy(); $date->lte($today); $date->addDay()) {
+                    $visitors = (int) $daily->get($date->toDateString(), 0);
+                    $days[] = [
+                        'label' => $date->format('j M'),
+                        'visitors' => $visitors,
+                        'height' => $visitors > 0 ? max(4, (int) round($visitors * 100 / $peak)) : 0,
+                    ];
+                }
 
                 $countries = SiteVisit::query()
                     ->whereNotNull('country')
@@ -125,22 +144,20 @@ class VisitorCounter
                     ->orderByDesc('visitors')
                     ->orderBy('country')
                     ->get();
-
+                $known = max(1, (int) $countries->sum('visitors'));
                 $first = SiteVisit::query()->min('visited_on');
 
                 return [
-                    // Whoever is reading the page is online too, though their
-                    // visit is recorded only after the page is sent.
-                    'online' => max(1, SiteVisit::query()->where('updated_at', '>=', now()->subMinutes(self::ONLINE_MINUTES))->count()),
-                    'today' => SiteVisit::query()->where('visited_on', '>=', $today->toDateString())->count(),
-                    'month' => SiteVisit::query()->where('visited_on', '>=', $today->copy()->startOfMonth()->toDateString())->count(),
-                    'total' => SiteVisit::query()->count(),
+                    ...$this->liveFigures(),
                     'since' => $first ? Carbon::parse($first)->format('j F Y') : null,
+                    'days' => $days,
+                    'peak' => (int) $daily->max(),
                     'countries' => $countries->take($countryLimit)->map(fn (SiteVisit $row): array => [
                         'code' => $row->country,
                         'name' => $this->countries->name($row->country),
                         'flag' => $this->flagUrl($row->country),
                         'visitors' => (int) $row->visitors,
+                        'share' => (int) round($row->visitors * 100 / $known),
                     ])->values()->all(),
                     'country_count' => $countries->count(),
                     'more_countries' => max(0, $countries->count() - $countryLimit),
@@ -148,6 +165,45 @@ class VisitorCounter
             });
         } catch (Throwable) {
             return null;
+        }
+    }
+
+    /**
+     * The figures that change by the minute, for the section and its live
+     * updates. Online now is never below one: whoever is reading the page
+     * is online too.
+     *
+     * @return array{online: int, today: int, week: int, month: int, total: int, views_month: int}
+     */
+    public function liveFigures(): array
+    {
+        $today = now()->startOfDay();
+
+        return [
+            'online' => max(1, SiteVisit::query()->where('updated_at', '>=', now()->subMinutes(self::ONLINE_MINUTES))->count()),
+            'today' => SiteVisit::query()->where('visited_on', '>=', $today->toDateString())->count(),
+            'week' => SiteVisit::query()->where('visited_on', '>=', $today->copy()->subDays(6)->toDateString())->count(),
+            'month' => SiteVisit::query()->where('visited_on', '>=', $today->copy()->startOfMonth()->toDateString())->count(),
+            'total' => SiteVisit::query()->count(),
+            'views_month' => (int) SiteVisit::query()->where('visited_on', '>=', $today->copy()->startOfMonth()->toDateString())->sum('page_views'),
+        ];
+    }
+
+    /**
+     * Keep a visitor who is still reading a page counted as online. Only
+     * touches a visit already recorded today; it never adds one.
+     */
+    public function ping(Request $request): void
+    {
+        try {
+            $today = now()->toDateString();
+
+            SiteVisit::query()
+                ->where('visited_on', '>=', $today)
+                ->where('visitor_hash', $this->visitorHash($request, $today))
+                ->update(['updated_at' => now()]);
+        } catch (Throwable $exception) {
+            Log::warning('Visitor ping skipped: '.$exception->getMessage());
         }
     }
 
